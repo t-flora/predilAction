@@ -1,0 +1,30 @@
+# Local workspace, exports and credentials
+*.csv
+*.json
+!package.json
+!package-lock.json
+*.jsonl
+*.sqlite*
+*.db
+*.env
+.env.*
+*.key
+*.pem
+*.p12
+*.mobileprovision
+*.log
+/private/
+/backups/
+/exports/
+/data/
+
+# Local previews and builds
+*.png
+!web/icon-192.png
+!web/icon-512.png
+*.zip
+*.app/
+build/
+dist/
+node_modules/
+.DS_Store
