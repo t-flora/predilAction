@@ -2,6 +2,7 @@
   "name": "predilaction",
   "version": "0.7.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
