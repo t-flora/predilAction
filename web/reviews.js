@@ -2,6 +2,7 @@
 // so two tasks that share a forecast can never submit conflicting drafts.
 let activeReview = null
 let minimized = false
+let reviewWhy = ''
 const edits = new Map()
 
 function linkedOpen(taskId) {
@@ -12,9 +13,13 @@ function complete(i, done, checkbox) {
   const task = tasks[i]
   task.done = done
   task.completedAt = done ? Date.now() : null
+  delete task.lastRun
+  if (done) addNext(i)
+  const tookBack = !done && removeNext(i)
   if (done) {
     activeReview = linkedOpen(i).length ? i : null
     minimized = false
+    reviewWhy = ''
     const rect = checkbox?.getBoundingClientRect()
     const dock = $('reviewDock')
     dock.classList.toggle('left', Boolean(rect && rect.left > innerWidth / 2))
@@ -32,7 +37,8 @@ function complete(i, done, checkbox) {
   })
   document.querySelectorAll('[data-task-count]').forEach(el => {
     const rows = [...el.closest('section').querySelectorAll('[data-task-check]')]
-    el.textContent = rows.filter(x => x.checked).length + ' of ' + rows.length + ' done'
+    const earlier = Number(el.dataset.taskCount)
+    el.textContent = rows.filter(x => x.checked).length + earlier + ' of ' + (rows.length + earlier) + ' done'
   })
   if ($('supportProgress')) $('supportProgress').innerHTML = progress(qs[sel])
   if ($('laneBoard')) {
@@ -41,8 +47,11 @@ function complete(i, done, checkbox) {
     $('laneBoard').outerHTML = drawTimeline(qs.filter(match).sort(order))
     document.querySelector('.calendar').scrollLeft = x
   }
+  // A finished task stays put until the next redraw. Reopening one returns it to the open list at once.
+  if (tookBack || !done && document.querySelector('.completed [data-task-check="'+i+'"]')) return render()
   renderReview()
   saveWorkspace()
+  if (done && task.estimate && task.completedAt > task.estimate.end) askFinish(i)
 }
 
 function progress(q) {
@@ -116,7 +125,7 @@ function renderReview() {
           aria-label="New odds for ${esc(q.label)}" data-q="${j}"
           oninput="editReview(this)" value="${esc(edits.get(q) ?? q.p)}">%</span>
       </label>`
-    }).join('')}</div>
+    }).join('')}<input class=why aria-label="Reason for the change" placeholder="Why? (optional)" value="${esc(reviewWhy)}" oninput="reviewWhy=this.value"></div>
     <div class="reviewActions row">
       <button type=button class=plain onclick="closeReview(true)">Keep odds</button>
       <button class=primary>Save estimates</button>
@@ -126,9 +135,9 @@ function renderReview() {
 
 function saveReview() {
   const now = Date.now()
-  for (const el of $('reviewOdds').querySelectorAll('input')) {
+  for (const el of $('reviewOdds').querySelectorAll('[data-q]')) {
     const q = qs[el.dataset.q]
-    if (q.links.includes(activeReview)) record(q, el.valueAsNumber, now)
+    if (q.links.includes(activeReview)) record(q, el.valueAsNumber, now, reviewWhy)
     edits.delete(q)
   }
   activeReview = null

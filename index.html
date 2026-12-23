@@ -10,20 +10,30 @@
 <link rel="manifest" href="./manifest.webmanifest">
 </head>
 <body>
-<header><div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#14684f"/><path d="M7 16l6 6 12-13" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/><circle cx="23" cy="21" r="3" fill="#c1e892"/></svg>PredilAction</div><nav id="nav"></nav><button id="account" onclick="workspaceMenu()"><span id="workspaceName"></span><span id="draftCount"></span>⌄</button></header>
+<header><div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="#14684f"/><path d="M7.5 19l4.5 5L23 7.5" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.5" cy="11" r="3.2" fill="#c1e892"/><circle cx="22.5" cy="21.5" r="3.2" fill="#c1e892"/></svg>PredilAction</div><nav id="nav"></nav><button id="account" onclick="workspaceMenu()"><span id="workspaceName"></span><span id="draftCount"></span>⌄</button></header>
 <div id="warningBar" role="alert" hidden></div>
 <div id="demoBar" hidden>Demo · Changes reset on reload &nbsp; <a href="./index.html">Go to my workspace →</a></div>
 <main><div id="rail"></div><div id="workspace"><div id="heading" class="row"></div><div id="capture"></div><div id="body"></div></div></main>
 <div id="reviewDock" role="region" aria-label="Task completion review" aria-live="polite" hidden></div>
+<div id="undoBar" hidden><span id="undoText" class="grow" role="status"></span><button class="plain" onclick="undo()">Undo</button><button class="plain" aria-label="Dismiss" onclick="clearUndo()">✕</button></div>
 <div id="projectMenu" role="menu" hidden>
   <div class="kicker" id="menuProjectName"></div>
   <button id="renameAction" role="menuitem"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></svg>Rename project…</button>
   <button id="deleteAction" role="menuitem"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/></svg>Delete project…</button>
 </div>
+<input type="file" id="restoreFile" accept=".json,application/json" aria-label="Workspace backup" hidden>
+<input type="file" id="importFile" accept=".csv,text/csv" aria-label="Fatebook export" hidden>
 <dialog id="modal"></dialog>
 <script src="./web/workspace.js"></script>
+<script src="./web/record.js"></script>
 <script src="./web/reviews.js"></script>
 <script src="./web/follow.js"></script>
+<script src="./web/forecast.js"></script>
+<script src="./web/restore.js"></script>
+<script src="./web/repeat.js"></script>
+<script src="./web/organize.js"></script>
+<script src="./web/search.js"></script>
+<script src="./web/fatebook.js"></script>
 <script src="./web/app.js"></script>
 </body>
 </html>

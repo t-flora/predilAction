@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node tests/browser.cjs"
+    "test": "node tests/run.mjs",
+    "demo": "node demo/record.cjs"
   },
   "engines": {
     "node": ">=20"

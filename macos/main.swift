@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import Security
 import UniformTypeIdentifiers
 
 // A dedicated window and a local data file. Never serve the workspace over HTTP.
@@ -13,6 +14,15 @@ final class Workspace {
         guard FileManager.default.fileExists(atPath: file.path) else { return nil }
         return try String(contentsOf: file, encoding: .utf8)
     }
+    // Keep the exact bytes being replaced, even if they are unreadable as a workspace.
+    func backup(_ text: String) throws {
+        let folder = file.deletingLastPathComponent().appendingPathComponent("Backups")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH.mm.ss.SSS"
+        try Data(text.utf8).write(to: folder.appendingPathComponent("Workspace \(f.string(from: Date())).json"), options: .withoutOverwriting)
+    }
     func save(_ text: String, replacing expected: String?) throws {
         guard try read() == expected else {
             throw NSError(domain: "Workspace", code: 1, userInfo: [NSLocalizedDescriptionKey:"Workspace changed on disk. Reopen the app before editing."])
@@ -20,6 +30,25 @@ final class Workspace {
         let parent = file.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try Data(text.utf8).write(to: file, options: .atomic)
+    }
+}
+
+// The GitHub token for the public record. It never enters the workspace file or its exports.
+enum Token {
+    private static let item: [CFString: Any] = [kSecClass: kSecClassGenericPassword,
+        kSecAttrService: "local.predilaction.desktop.public-record", kSecAttrAccount: "github"]
+    static func read() -> String? {
+        var found: CFTypeRef?
+        let query = item.merging([kSecReturnData: true]) { $1 }
+        guard SecItemCopyMatching(query as CFDictionary, &found) == errSecSuccess, let data = found as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+    static func save(_ text: String) -> Bool {
+        let removed = SecItemDelete(item as CFDictionary)
+        guard removed == errSecSuccess || removed == errSecItemNotFound else { return false }
+        if text.isEmpty { return true }
+        let entry = item.merging([kSecValueData: Data(text.utf8), kSecAttrLabel: "PredilAction public record"]) { $1 }
+        return SecItemAdd(entry as CFDictionary, nil) == errSecSuccess
     }
 }
 
@@ -102,6 +131,13 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        // Setup links for the public record open in the default browser.
+        if action.navigationType == .linkActivated, let url = action.request.url, url.scheme == "https",
+           let host = url.host, host == "github.com" || host.hasSuffix(".github.io") {
+            NSWorkspace.shared.open(url)
+            decisionHandler(.cancel)
+            return
+        }
         guard let url = action.request.url, url.isFileURL, url.standardizedFileURL.path == index.standardizedFileURL.path,
               action.targetFrame?.isMainFrame == true else { decisionHandler(.cancel); return }
         decisionHandler(.allow)
@@ -133,12 +169,22 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
                 lastRead = text
                 reminders.update(text)
                 completionHandler("saved")
+            case "predil.backup" where canSave:
+                if let lastRead { try store.backup(lastRead) }
+                completionHandler("saved")
             case "predil.notifications":
                 completionHandler("")
                 notificationSettings()
             case "predil.export":
                 completionHandler("")
                 if let text = defaultText { export(text) }
+            case "predil.exportPage":
+                completionHandler("")
+                if let text = defaultText { export(text, name: "index.html", type: .html) }
+            case "predil.token.read":
+                completionHandler(Token.read() ?? "")
+            case "predil.token.save":
+                completionHandler(Token.save(defaultText ?? "") ? "saved" : nil)
             default: completionHandler(nil)
             }
         } catch {
@@ -148,10 +194,20 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         }
     }
 
-    func export(_ text: String) {
+    // WebKit asks for a file only after the user chooses to restore or import.
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json, .commaSeparatedText]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose an exported file"
+        panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
+    }
+
+    func export(_ text: String, name: String = "PredilAction.json", type: UTType = .json) {
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "PredilAction.json"
+        panel.allowedContentTypes = [type]
+        panel.nameFieldStringValue = name
         panel.beginSheetModal(for:window) { result in
             guard result == .OK, let url = panel.url else { return }
             do { try Data(text.utf8).write(to:url,options:.atomic) }
@@ -161,6 +217,10 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     @objc func addTask() {
         window.makeKeyAndOrderFront(nil)
         web.evaluateJavaScript("if(page===2)navigate(0); if(!$('quick').value)setMode(0); $('quick').focus()")
+    }
+    @objc func search() {
+        window.makeKeyAndOrderFront(nil)
+        web.evaluateJavaScript("openSearch()")
     }
     @objc func exportWorkspace() {
         web.evaluateJavaScript("if(!demo)exportData()")
@@ -188,6 +248,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         for (label, action, key) in [("Undo","undo:","z"),("Redo","redo:","Z"),("Cut","cut:","x"),("Copy","copy:","c"),("Paste","paste:","v"),("Select All","selectAll:","a")] {
             edit.addItem(withTitle:label,action:NSSelectorFromString(action),keyEquivalent:key)
         }
+        edit.addItem(.separator())
+        edit.addItem(withTitle:"Search…",action:#selector(search),keyEquivalent:"k").target = self
         let windows = menu("Window")
         windows.addItem(withTitle:"Minimize",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
         windows.addItem(withTitle:"Zoom",action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")

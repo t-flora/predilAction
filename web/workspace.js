@@ -25,6 +25,8 @@ function loadWorkspace() {
     projects.splice(0, projects.length, ...data.projects)
     tasks.push(...data.tasks)
     qs.push(...data.predictions)
+    taskSort = [1,2].includes(data.taskSort) ? data.taskSort : 0
+    publicRecord = data.publicRecord ?? null
   } catch {
     storageWarning('Cannot load local data. Changes in this tab will not be saved.')
   }
@@ -32,8 +34,9 @@ function loadWorkspace() {
 
 function saveWorkspace() {
   if (demo || blocked) return
+  scheduleRecord()
   try {
-    const next = JSON.stringify({version: 1, projects, tasks, predictions: qs})
+    const next = JSON.stringify({version: 1, projects, tasks, predictions: qs, ...(taskSort && {taskSort}), ...(publicRecord && {publicRecord})})
     if (next === previous) return
     if (desktop) {
       if (window.prompt('predil.save', next) !== 'saved') throw new Error('Save failed')
@@ -55,18 +58,22 @@ function refreshScores() {
   // Derive relative days and scores from immutable timestamps, including after reload.
   while (past.at(-1)?.events) past.pop()
   for (const q of qs) {
-    if (!['Yes', 'No'].includes(q.result)) continue
-    past.push({k:q.k, tags:q.tags, y:Number(q.result==='Yes'), parts:weightedParts(q),
+    if (!['Yes', 'No'].includes(q.result) || hideImported && q.source) continue
+    past.push({q, k:q.k, tags:q.tags, y:Number(q.result==='Yes'), parts:weightedParts(q),
       end:(Date.parse(q.d)-Date.parse(date(0)))/day, events:true})
   }
 }
 
 function exportData() {
-  const data = JSON.stringify({version: 1, projects, tasks, predictions: qs}, null, 2)
+  const data = JSON.stringify({version: 1, projects, tasks, predictions: qs, ...(taskSort && {taskSort}), ...(publicRecord && {publicRecord})}, null, 2)
   if (desktop) return window.prompt('predil.export', data)
-  const blob = new Blob([data], {type:'application/json'})
+  download(data, 'predilaction-' + date(0) + '.json')
+}
+
+function download(data, name, type = 'application/json') {
+  const blob = new Blob([data], {type})
   const link = document.createElement('a')
-  link.download = 'predilaction-' + date(0) + '.json'
+  link.download = name
   link.href = URL.createObjectURL(blob)
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)
@@ -81,7 +88,7 @@ function workspaceMenu() {
     ${[...edits].map(([q,p]) => `<button class="draftRow" onclick="showDraft(${qs.indexOf(q)})"><span class=grow>${esc(q.label)}</span>${q.p}% → ${esc(p || '…')}%</button>`).join('')}
     <hr><div class=row>
       ${desktop && !demo ? `<button onclick="$('modal').close();window.prompt('predil.notifications','')">Notifications…</button>` : ''}
-      ${demo ? '' : `<button onclick="exportData()">${desktop ? 'Export JSON…' : 'Download JSON'}</button>`}
+      ${demo ? '' : `<button onclick="exportData()">${desktop ? 'Export JSON…' : 'Download JSON'}</button><button onclick="chooseBackup()">Restore from JSON…</button><button onclick="chooseFatebook()">Import from Fatebook…</button><button onclick="recordSetup()">Public record…</button>`}
       <a class="workspaceLink" href="${demo ? './index.html' : '?demo'}">${demo ? 'My workspace' : 'Try demo'} ↗</a>
     </div>`)
 }

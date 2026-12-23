@@ -15,10 +15,10 @@ small,.muted,.sub{color:var(--muted);font-size:13px}
 .kicker{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted)}
 .sub{font-size:12px}
 .grow{flex:1;min-width:0}
-button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px;min-width:0;cursor:pointer;max-width:100%}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px;min-width:0;cursor:pointer;max-width:100%}
 button,select{font-size:14px;font-weight:500}
 button{justify-content:center;line-height:1.4}
-button:hover,select:hover{background:#f2f6f2;border-color:#b0c3b9}
+button:hover,select:hover{background-color:#f2f6f2;border-color:#b0c3b9}
 button:disabled{opacity:.5;cursor:default}
 button.on{background:var(--wash);color:var(--green);font-weight:650}
 button.primary{background:var(--green);color:white;border-color:transparent;padding-inline:18px}
@@ -128,6 +128,10 @@ main{max-width:1390px;display:grid;grid-template-columns:192px minmax(0,1fr);gap
 .legend b{font-size:16px;color:var(--green);vertical-align:-1px}
 .forecasts .item{cursor:pointer;padding-inline:6px}
 .forecasts .item:hover{background:#f6f9f6}
+.fold summary{cursor:pointer}
+.fold summary h2{display:inline;margin-left:4px}
+.fold details[open] summary{margin-bottom:12px}
+.fold .item{border-top:1px solid #ebeeea}
 #modal .meta{gap:6px}
 @media(max-width:1120px){
  main{display:block;max-width:1080px}
@@ -206,7 +210,7 @@ main{max-width:1390px;display:grid;grid-template-columns:192px minmax(0,1fr);gap
  .logo svg{width:26px;height:26px}
 }
 .reports{margin:20px 0 12px}
-.measures{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:24px 0}
+.measures{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:24px 0}
 .measure{border-left:3px solid #c3decb;padding-left:14px}
 .measure .num{font-variant-numeric:tabular-nums}
 .loss{width:62px;text-align:right;font-variant-numeric:tabular-nums}
@@ -224,7 +228,10 @@ main{max-width:1390px;display:grid;grid-template-columns:192px minmax(0,1fr);gap
 #projectMenu svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #deleteAction{color:#a23025}
 #deleteAction:is(:hover,:focus){background:#fff1ed!important}
-#moveProject{width:100%;display:block;margin-top:8px}
+#onTime{width:100%}
+#moveProject,#taskProject{width:100%;display:block;margin-top:8px}
+.taskActions{display:inline-flex}.taskActions button{color:var(--muted);padding:5px}
+.dangerText{color:#a23025}
 .projectButtons{justify-content:flex-end;margin-top:20px}
 button.danger{color:white;background:#ac3026;border-color:transparent}
 button.danger:hover{background:#8c241b}
@@ -233,3 +240,104 @@ button.danger:hover{background:#8c241b}
  #rail .projectRow .facet{min-width:0}
  #rail .projectActions{right:6px}
 }
+
+/* WebKit hands the select's font to the native macOS menu by name. The system font survives
+   only at weight 400. Any other weight opens the menu in Times New Roman. */
+select,.toolbar select{font-weight:400}
+select{appearance:none;-webkit-appearance:none;text-overflow:ellipsis;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2365756f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 9px center}
+select,.toolbar select,.sort{padding-right:28px}
+
+#undoBar{position:fixed;z-index:20;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:4px;width:max-content;max-width:min(480px,calc(100vw - 24px));padding:6px 8px 6px 16px;border-radius:12px;background:var(--ink);color:white;font-size:14px;box-shadow:0 8px 30px #17362940}
+#undoText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undoBar button{flex:none;color:#c1e892;padding:6px 10px}
+#undoBar button:hover{background:#ffffff1c;border-color:transparent}
+
+
+textarea{cursor:text;resize:vertical}
+dialog label>textarea{display:block;width:100%;margin:5px 0}
+.why{width:100%;font-size:14px}
+.reviewFields .why{margin:0 0 14px}
+#whyNote:empty{display:none}
+.prose{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin:5px 0}
+.criteria{border-left:3px solid #c3decb;padding-left:12px;margin:14px 0}
+.historyFold{margin-top:10px}
+.historyFold summary{cursor:pointer;font-size:13px;color:var(--green)}
+.historyRow{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:8px 0;border-top:1px solid #ebeeea}
+.historyRow:first-child{border-top:0}
+.ready{border-color:#e6cf9c;background:#fffdf7}
+.ready .criteria{margin:10px 0 0}
+.outcomes{margin-top:10px}
+.bin{cursor:pointer;stroke:transparent;stroke-width:12;pointer-events:all}
+.bin:hover{fill:#0c503d}
+.bin.picked{fill:#80510a}
+.bin:focus{outline:none}
+.bin:focus-visible{stroke:#549b8366}
+#binQuestions summary .result{display:inline-flex;width:calc(100% - 22px);vertical-align:middle}
+#binQuestions .item:first-of-type{border-top:0}
+
+.ignore{border:0;background:transparent;padding:0 3px;margin:-4px -5px -4px -1px;font-size:15px;line-height:20px;color:inherit;opacity:.65}
+.ignore:hover,.ignore:focus-visible{opacity:1;background:#17382b14}
+.bad{background:#fde6dd;color:#a14021}
+
+.pri1{background:#fbdcd5;color:#9c2f1c}.pri2{background:#ffe9c7;color:#80510a}.pri3{background:#e2ecfb;color:#305890}.pri4{background:#eef1ee;color:#4f6159}
+.meta .chip{padding:0 6px;font-size:11px}
+.grip{cursor:grab;touch-action:none;font-size:15px}
+.dragging{background:#eef6f0;box-shadow:0 0 0 6px #eef6f0;border-radius:4px}
+.dragging .grip{cursor:grabbing}
+.details{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--paper)}
+.details textarea{width:100%;margin-top:8px;font-size:14px}
+.step{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;margin:0}
+.step>input[type=checkbox]{margin:0;width:15px;height:15px}
+.step>span{color:var(--muted);text-align:center}
+.stepName{width:100%;border-color:transparent;background:transparent;padding:5px 6px;font-size:14px}
+.stepName:hover{border-color:var(--line)}
+.stepName:focus{background:white;border-color:#88ae9e}
+.stepName.done{text-decoration:line-through;color:var(--muted)}
+#taskPriority{width:100%;display:block;margin-top:5px}
+#searchBox{width:100%;margin-top:12px}
+#hits{max-height:52vh;overflow:auto;margin-top:10px}
+.hit{width:100%;border:0;background:transparent;text-align:left;justify-content:flex-start;flex-wrap:nowrap;font-weight:450;padding:9px 10px}
+.hit small{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hitKind{width:70px}
+.hit[aria-selected=true]{background:var(--wash)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center;margin-top:16px}
+kbd{font:500 13px system-ui;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:2px 8px;background:var(--paper);justify-self:start}
+
+#fatebookList{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px;padding:0 12px}
+.fatebookRow{flex-wrap:nowrap;padding:10px 0;border-top:1px solid #ebeeea;font-size:14px}
+.fatebookRow:first-child{border-top:0}
+.fatebookRow label{flex-wrap:nowrap;cursor:pointer;gap:12px}
+.fatebookRow input{flex:none}
+.fatebookRow select{width:128px;flex:none;font-size:13px}
+#fatebookAll{width:154px;flex:none}
+#fatebookPerson{width:100%;display:block;margin-top:5px}
+dialog:has(#fatebookForm){width:min(680px,94vw)}
+.importedToggle{font-size:13px;margin-top:10px;width:max-content;cursor:pointer}
+
+.record{border-collapse:collapse;width:100%;margin:14px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.record th{text-align:left;font-weight:400}
+.record td,.record thead th{text-align:right}
+.record td{font-weight:600}
+.record thead th{color:var(--muted);font-size:12px}
+.record th,.record td{padding:5px 0 5px 10px;border-bottom:1px solid var(--line)}
+.record th:first-child{padding-left:0}
+.record th[scope=rowgroup]{font-weight:650;padding-top:12px}
+dialog:has(#recordForm){width:min(560px,94vw)}
+
+.oddsChart{margin:12px 0 8px;max-width:460px}
+.oddsChart figcaption b{font-size:22px;font-weight:650;margin-right:5px;font-variant-numeric:tabular-nums}
+.oddsChart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y;cursor:crosshair;margin-top:4px}
+.oddsChart text{font-size:12px;fill:var(--muted)}
+.oddsChart path{fill:none;pointer-events:none}
+.oddsChart .grid{stroke:var(--line)}
+.oddsChart .line{stroke:var(--accent,var(--green));stroke-width:2;stroke-linejoin:round}
+.oddsChart .under{fill:var(--accent,var(--green));opacity:.09}
+.oddsChart .cross{stroke:var(--muted);stroke-dasharray:3 3}
+.oddsChart circle{fill:var(--accent,var(--green));stroke:white;stroke-width:2;pointer-events:none}
+
+.steps{margin:10px 0 14px;padding-left:22px}
+.steps li{margin:7px 0;padding-left:3px}
+#recordForm h2{margin-top:22px}
+#recordForm a{color:var(--green);font-weight:550}
+.guide{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+.guide summary{cursor:pointer;font-weight:550}
