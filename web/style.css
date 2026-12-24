@@ -123,6 +123,11 @@ main{max-width:1390px;display:grid;grid-template-columns:192px minmax(0,1fr);gap
 .mark.checked{background:var(--accent);color:white}
 .mark.late{border-color:#b94a28;color:#b94a28}
 .mark.finish{border:none;color:var(--accent);background:none;font-size:22px;line-height:18px}
+/* Resolved forecasts recede. Unfinished tasks in them keep full color, because they still need doing. */
+.lane.settled .laneName{color:var(--muted)}.lane.settled .laneName b{font-weight:550}
+.lane.settled :is(.dot,.bar,.mark.finish,.mark.checked){opacity:.4}
+.lane.settled .mark:is(:hover,:focus-visible){opacity:1}
+.laneGroup{border-top:1px solid var(--line)}.laneGroup .laneName{border-right:0;padding-top:18px}
 .mark.stack{top:13px}.mark.finish.stack{top:34px}
 .legend{font-size:12px;gap:16px;color:var(--muted)}
 .legend b{font-size:16px;color:var(--green);vertical-align:-1px}

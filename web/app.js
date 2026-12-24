@@ -82,7 +82,7 @@ function drawTimeline(all){
  const dates=Array.from({length:21},(_,i)=>date(i+offset))
  const inView=i=>tasks[i].d>=dates[0]&&tasks[i].d<=dates[20]
  const list=all.filter(q=>local(q.history[0].at).slice(0,10)<=dates[20]&&q.d>=dates[0]||!q.result&&q.links.some(i=>!tasks[i].done&&inView(i)))
- const hidden=all.length-list.length
+ const hidden=all.length-list.length,open=list.filter(q=>!q.result),resolved=list.filter(q=>q.result)
  const cells=header=>dates.map(d=>{
  const day=new Date(d).getUTCDay()
  return `<div class="cell ${d===date(0)?'now':day===0||day===6?'weekend':''}" title="${pretty(d)}">${header?'<small>'+'SMTWTFS'[day]+'</small>'+Number(d.slice(8)):''}</div>`
@@ -92,8 +92,8 @@ function drawTimeline(all){
  const left=q?Math.max(0,(Date.parse(local(q.history[0].at).slice(0,10))-Date.parse(dates[0]))/day+.5):0
  const right=q?Math.min(21,(Date.parse(q.d)-Date.parse(dates[0]))/day+.5):0
  const name=q?esc(q.label):'Other tasks'
- return `<div class="lane ${sel===j?'active':''}" style="--accent:${accent}">
- <button class=laneName ${q?'onclick="focusLane('+j+')" title="'+esc(q.name)+' · '+deadline(q)+'"':'onclick="dayTasks(['+ids+'],-1)"'}><i class=dot></i><span class=grow>${name}</span><b>${q?q.p+'%':ids.length}</b></button>
+ return `<div class="lane ${sel===j?'active':''} ${q?.result?'settled':''}" style="--accent:${accent}">
+ <button class=laneName ${q?'onclick="focusLane('+j+')" title="'+esc(q.name)+' · '+deadline(q)+(q.result?' · Resolved '+q.result:'')+'"':'onclick="dayTasks(['+ids+'],-1)"'}><i class=dot></i><span class=grow>${name}</span><b>${q?q.result||q.p+'%':ids.length}</b></button>
  <div class=days>${cells(false)}
  ${right>left?`<i class=bar style="--left:${100*left/21}%;--w:${100*(right-left)/21}%"></i>`:''}
  ${dates.map((d,i)=>{
@@ -108,7 +108,7 @@ function drawTimeline(all){
  return `<section class=board id=laneBoard><div class=row><h2 class=grow>${shortDate(dates[0])}${dates[0].slice(0,4)===dates[20].slice(0,4)?'':', '+dates[0].slice(0,4)} – ${shortDate(dates[20])}, ${dates[20].slice(0,4)}</h2>${sortMenu()}
  <div class=row><button class=mini aria-label="Previous week" onclick="offset-=7;render()">←</button><button class=mini onclick="offset=0;render()">Today</button><button class=mini aria-label="Next week" onclick="offset+=7;render()">→</button></div></div>
  <div class=calendar><div class=axis><div class="laneName kicker">Forecast window</div><div class=days>${cells(true)}</div></div>
- ${list.map(q=>lane(q,q.links)).join('')}${!page&&other.length?lane(null,other):''}${list.length||!page&&other.length?'':'<p class=muted>Nothing in these three weeks.</p>'}</div>
+ ${open.map(q=>lane(q,q.links)).join('')}${!page&&other.length?lane(null,other):''}${resolved.length?`<div class="axis laneGroup"><div class="laneName kicker">Resolved · ${resolved.length}</div></div>`+resolved.map(q=>lane(q,q.links)).join(''):''}${list.length||!page&&other.length?'':'<p class=muted>Nothing in these three weeks.</p>'}</div>
  <div class="row legend">${list.some(q=>q.links.some(i=>!tasks[i].done&&inView(i)&&tasks[i].d+tasks[i].t>q.d+q.t))?'<span style="color:#b94a28">□ After deadline</span>':''}<span><b>□</b> Task due</span><span><b>✓</b> Done</span><span><b>◆</b> Locked deadline</span><span>Select a square to review or reschedule tasks.</span>${hidden?`<span id=outsideWindow>${hidden} prediction${hidden===1?'':'s'} outside these weeks</span>`:''}</div></section>`
 }
 function focusLane(j){
