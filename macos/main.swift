@@ -2,6 +2,7 @@ import AppKit
 import WebKit
 import Security
 import UniformTypeIdentifiers
+import UserNotifications
 
 // A dedicated window and a local data file. Never serve the workspace over HTTP.
 final class Workspace {
@@ -256,6 +257,21 @@ final class Desktop: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         NSApp.windowsMenu = windows
         NSApp.mainMenu = bar
     }
+}
+// macOS ties scheduled alerts to the exact build that made them, and a newer build can't see or cancel them.
+// macos/install.sh runs this on the old copy before replacing it.
+if CommandLine.arguments.contains("--clear-reminders") {
+    Task {
+        let center = UNUserNotificationCenter.current()
+        center.removeAllPendingNotificationRequests()
+        center.removeAllDeliveredNotifications()
+        for _ in 0..<20 {
+            if await center.pendingNotificationRequests().isEmpty { exit(0) }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        exit(1)
+    }
+    dispatchMain()
 }
 MainActor.assumeIsolated {
 let app = NSApplication.shared

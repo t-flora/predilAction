@@ -12,8 +12,7 @@ You need an Apple silicon Mac with macOS 15 or newer, [Homebrew](https://brew.sh
 brew install node librsvg
 git clone https://github.com/t-flora/predilAction
 cd predilAction && bash macos/build.sh
-cp -R build/PredilAction.app /Applications/
-open /Applications/PredilAction.app
+bash macos/install.sh
 ```
 
 Then type a task such as `Send draft to Maya today 5pm #Writing`. Switch to **Prediction** to forecast what it will lead to, and link the two. Check off the task to update your odds. After the deadline, record what happened and see your score under **Accuracy**.
@@ -129,7 +128,7 @@ A secret gist is unlisted, but anyone with its address can read it and its past 
 
 ## Mac app
 
-After building, copy `build/PredilAction.app` to your Applications folder and open it. This Apple silicon build targets macOS 15 and bundles the site in a Swift AppKit window with WebKit. It runs offline, and only a public record uses the network. Press Command-N for quick add and Command-E for JSON export. The personal workspace is stored separately from browser data in `~/Library/Application Support/PredilAction/workspace.json`. The demo resets on reload. The build is signed locally. Distribution would require separate signing and notarization.
+After building, run `bash macos/install.sh`. It quits PredilAction if it’s open, copies the new build to your Applications folder and opens it. Use it for updates too, instead of copying the app yourself. macOS keeps the reminders an old build scheduled, and only that build can cancel them, so the script clears them before replacing it. The previous version is kept as `build/PredilAction-previous.zip`. This Apple silicon build targets macOS 15 and bundles the site in a Swift AppKit window with WebKit. It runs offline, and only a public record uses the network. Press Command-N for quick add and Command-E for JSON export. The personal workspace is stored separately from browser data in `~/Library/Application Support/PredilAction/workspace.json`. The demo resets on reload. The build is signed locally. Distribution would require separate signing and notarization.
 
 Build with `bash macos/build.sh` on an Apple silicon Mac with Swift, Node and rsvg-convert. The output is `build/PredilAction.app`. For first-time migration only, before first launch, `node macos/import.mjs path/to/export.json` accepts a legacy task-only v1 export without prediction or estimate history and refuses to replace existing data.
 
