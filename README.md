@@ -2,7 +2,7 @@
 
 PredilAction is a local-first task manager and forecasting app for macOS and the web. The personal workspace starts empty. Open **Explore the demo** to try fictional examples in a separate session.
 
-[![Watch the 40-second demo](docs/demo.jpg)](docs/demo.mp4)
+[![Demo: add a task, link it to a prediction, finish it, update the odds and see your accuracy](docs/demo.webp)](docs/demo.mp4)
 
 ## Get started on a Mac
 
@@ -123,7 +123,7 @@ A secret gist is unlisted, but anyone with its address can read it and its past 
 - `index.html`, `manifest.webmanifest` and `web/` contain the shared interface and icons.
 - `macos/` contains the Apple silicon app, notification scheduler and migration utility.
 - `scripts/` handles local hosting, static builds and the assistant plan. `tests/` covers browser workflows and reminder timing.
-- `demo/` renders the demo video from the real interface with fictional data. Run `npm ci`, then `npm run demo`, on a Mac with Google Chrome.
+- `demo/` renders the demo video from the real interface with fictional data. Run `brew install webp` and `npm ci`, then `npm run demo`, on a Mac with Google Chrome.
 - [Design notes](docs/DESIGN.md) cover the interaction model, scoring and planned features.
 
 ## Mac app
