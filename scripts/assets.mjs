@@ -8,6 +8,7 @@ export const assets = new Map([
   ['web/forecast.js', 'text/javascript'],
   ['web/restore.js', 'text/javascript'],
   ['web/repeat.js', 'text/javascript'],
+  ['web/dates.js', 'text/javascript'],
   ['web/organize.js', 'text/javascript'],
   ['web/effort.js', 'text/javascript'],
   ['web/search.js', 'text/javascript'],

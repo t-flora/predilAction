@@ -503,18 +503,7 @@ function newProject(inDraft){
  $('asTag').onclick=()=>{const name=$('projectName').value.trim().replace(/\s+/g,'_');$('modal').close();if(page===2)navigate(0);if(inDraft)replaceLast('@'+name);else{$('quick').value+=' @'+name;preview();$('quick').focus()}}
 }
 const weekdays=['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
-const token=new RegExp(String.raw`(?<!\S)(?:([#@%][\p{L}\d_-]+)|([+-]?\d+(?:\.\d+)?%)|((?:(?:by|on)\s+)?(?:today|tonight|tomorrow|tom|tod|(?:next\s+)?(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)|\d{4}-\d\d-\d\d|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?))|((?:(?:by|at)\s+)?(?:\d{1,2}(?::\d{2})?\s*[ap]m|\d{1,2}:\d{2}|noon|midnight))|(${repeatPattern})|(p[1-4])|(~\d+(?:\.\d+)?\s?(?:h(?:(?:ou)?rs?)?|m(?:in(?:ute)?s?)?)))(?=$|[\s?!,;.])`,'giu')
-function parseDay(s){
- s=s.toLowerCase().replace(/^(by|on)\s+/,'')
- if(/^tom/.test(s))return date(1)
- if(/^to/.test(s))return date(0)
- if(/^\d/.test(s))return s
- const w=weekdays.findIndex(x=>x.startsWith(s.replace('next ','').slice(0,3)))
- if(w>=0)return date((w-new Date(date(0)).getUTCDay()+7)%7||(s.startsWith('next ')?7:0))
- const [n,yr]=s.match(/\d+/g),m='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(s.slice(0,3))+1
- let suffix='-'+String(m).padStart(2,'0')+'-'+n.padStart(2,'0'),y=+date(0).slice(0,4)
- return (yr||y+Number(y+suffix<date(0)))+suffix
-}
+const token=new RegExp(String.raw`(?<!\S)(?:([#@%][\p{L}\d_-]+)|([+-]?\d+(?:\.\d+)?%)|(${datePattern})|((?:(?:by|at)\s+)?(?:\d{1,2}(?::\d{2})?\s*[ap]m|\d{1,2}:\d{2}|noon|midnight))|(${repeatPattern})|(p[1-4])|(~\d+(?:\.\d+)?\s?(?:h(?:(?:ou)?rs?)?|m(?:in(?:ute)?s?)?)))(?=$|[\s?!,;.])`,'giu')
 function parseClock(s){
  s=s.toLowerCase().replace(/^(by|at)\s+/,'')
  if(s==='noon')return '12:00'

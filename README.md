@@ -39,7 +39,7 @@ Open **My workspace → Restore from JSON…** and choose an export. The app che
 
 Type a rule while adding a task, such as `daily`, `every weekday`, `every mon, thu`, `every other friday`, `every 2 weeks` or `monthly on the 15th`. `weekly`, `biweekly`, `monthly`, `quarterly` and `yearly` use the task’s own weekday or date, which is today unless you type another. Months without that day use their last one. Checking off a task creates the next one. Missed dates are passed over. Select the rule on a task to skip once, change it or stop. Each occurrence needs its own odds. **Same odds** reuses the last ones.
 
-Quick add reads dates, times, odds, projects and tags as you type. Select **×** on a chip to keep that word in the title, or **Detect** to bring it back.
+Quick add reads dates, times, odds, projects and tags as you type. Dates can look like `friday`, `on the 24th`, `Dec 24th`, `24 December`, `12/24` (month first), `in 3 days`, `in two weeks`, `end of the month` or `the 5th of next month`. A day without a month means the next one, counting today. Weeks end on Sunday. Select **×** on a chip to keep that word in the title, or **Detect** to bring it back.
 
 ## Organize and find
 
