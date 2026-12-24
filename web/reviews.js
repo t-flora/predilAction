@@ -58,7 +58,7 @@ function progress(q) {
   const n = q.links.length
   const done = q.links.filter(i => tasks[i].done).length
   if (!n) return '<p class=muted>Which steps could change this forecast? Choose existing work or add a next step.</p>'
-  const suffix = Date.now() >= q.end ? 'Forecast closed' : 'Check off a task to review your odds.'
+  const suffix = q.result || Date.now() >= q.end ? 'Forecast closed' : 'Check off a task to review your odds.'
   return `<p class=muted>${done} of ${n} done · ${suffix}</p>
     <div class=track><i style="width:${100 * done / n}%"></i></div>`
 }
@@ -71,7 +71,7 @@ function editReview(el) {
 }
 
 function updateDraftCount() {
-  for (const q of edits.keys()) if (q.end <= Date.now()) edits.delete(q)
+  for (const q of edits.keys()) if (q.result || q.end <= Date.now()) edits.delete(q)
   $('draftCount').textContent = edits.size ? ' · ' + edits.size + ' draft' + (edits.size === 1 ? '' : 's') : ''
 }
 

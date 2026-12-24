@@ -9,6 +9,7 @@ export const assets = new Map([
   ['web/restore.js', 'text/javascript'],
   ['web/repeat.js', 'text/javascript'],
   ['web/organize.js', 'text/javascript'],
+  ['web/effort.js', 'text/javascript'],
   ['web/search.js', 'text/javascript'],
   ['web/fatebook.js', 'text/javascript'],
   ['web/workspace.js', 'text/javascript'],

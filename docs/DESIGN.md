@@ -37,6 +37,8 @@ During weekly review, open the AI safety project’s Accuracy tab. Select the 70
 
 **Priority and order** help choose what to do next and never affect odds or scores. P1 to P3 are explicit and everything else has none. Sorting applies within each group on Today. Manual order places a moved task beside its visible neighbor, even when a filter hides others. New tasks follow the placed ones. Steps are a plain checklist inside one task, so they stay out of the timeline, reminders and Follow-through.
 
+**Expected hours** are optional, because many predictions aren’t about work. Show nothing when they’re missing, and never treat a missing estimate as zero. The daily pace is hours left over calendar days left, including today and the due date, and overdue work counts for today. It is an even split, not a schedule. A prediction’s hours are its total, so linked tasks count once toward the day. Assistants get a read-only plan from the same calculation, without notes or criteria.
+
 **Search and shortcuts** stay inside the window. There is no system-wide shortcut, because triggering one by accident interrupts other work. No single key completes or deletes anything, and search never replaces an open form.
 
 **Links** work from either side and during capture. Search across projects, check multiple rows, then save the selection together. The short name and color on each task match the selected prediction. The forecast owns its displayed probability. Task completion remains independent.
@@ -45,7 +47,7 @@ During weekly review, open the AI safety project’s Accuracy tab. Select the 70
 
 **Deadlines** use the entered time or 11:59 pm on the selected day. A time alone means today. Show the weekday, date, year, local time and timezone on review. Allow corrections without rebuilding the draft. Only the explicit confirmation commits the deadline and starts the first interval. Reject elapsed times, nonexistent spring-forward times and ambiguous fall-back times. The web app uses Chicago time and saves absolute deadlines locally. A future multi-user version would need server enforcement.
 
-The personal workspace stores records in the browser. The demo resets on reload. The app accepts self-reported resolutions after the deadline and computes the score at the original cutoff. Verified early certainty and live shared links remain future work. The following sections describe the broader product design.
+The personal workspace stores records in the browser. The demo resets on reload. The app accepts self-reported resolutions at any time. One made before the deadline closes the forecast when the user resolves it, never at an earlier claimed time. Independent verification and live shared links remain future work. The following sections describe the broader product design.
 
 ## Scoring contract
 
@@ -57,7 +59,7 @@ Example with a Yes result over ten days
 - Three days at 90% contribute 0.3 × 0.01 = 0.003.
 - The question scores 0.115. Repeating the 90% update makes no difference.
 
-For early certainty, lock updates at the independently verifiable time the result became determined. Treat the remaining scheduled time as known truth with zero loss. Keep the original denominator. Never backdate from an unsupported self-report. If independent timing is unavailable, use the scheduled close and flag self-reported results separately. Publication of an outcome and the date the user clicks Resolve can differ. Freeze at D even if adjudication takes weeks.
+For early certainty, lock updates at the independently verifiable time the result became determined. Treat the remaining scheduled time as known truth with zero loss. Keep the original denominator. Never backdate from an unsupported self-report. The personal app has no independent timing, so it uses the moment the user resolves and marks the result as early. This scores the same as moving the odds to 0% or 100% at that moment. It also means a question settled soon after it was written scores near zero, so keep an eye on the share of early results. Publication of an outcome and the date the user clicks Resolve can differ. Freeze at D even if adjudication takes weeks.
 
 Dividing by a shorter realized duration can give early Yes outcomes more weight than later No outcomes, skewing the optimal report. With fixed weights and an outcome process independent of reports, expected squared loss at each uncertain instant is minimized at the true conditional probability. This is a claim about honest probability reports only. Personal actions can change the outcome, the time it becomes certain and the questions selected. Early certainty can reward quickly settling a question either way. Keep a separate success rate for desired outcomes, a first-forecast Brier score and lead-time bands. Never tie rewards to this score alone.
 

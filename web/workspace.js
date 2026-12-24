@@ -25,7 +25,7 @@ function loadWorkspace() {
     projects.splice(0, projects.length, ...data.projects)
     tasks.push(...data.tasks)
     qs.push(...data.predictions)
-    taskSort = [1,2].includes(data.taskSort) ? data.taskSort : 0
+    taskSort = [1,2,3,4].includes(data.taskSort) ? data.taskSort : 0
     publicRecord = data.publicRecord ?? null
   } catch {
     storageWarning('Cannot load local data. Changes in this tab will not be saved.')
@@ -88,7 +88,7 @@ function workspaceMenu() {
     ${[...edits].map(([q,p]) => `<button class="draftRow" onclick="showDraft(${qs.indexOf(q)})"><span class=grow>${esc(q.label)}</span>${q.p}% → ${esc(p || '…')}%</button>`).join('')}
     <hr><div class=row>
       ${desktop && !demo ? `<button onclick="$('modal').close();window.prompt('predil.notifications','')">Notifications…</button>` : ''}
-      ${demo ? '' : `<button onclick="exportData()">${desktop ? 'Export JSON…' : 'Download JSON'}</button><button onclick="chooseBackup()">Restore from JSON…</button><button onclick="chooseFatebook()">Import from Fatebook…</button><button onclick="recordSetup()">Public record…</button>`}
+      ${demo ? '' : `<button onclick="exportData()">${desktop ? 'Export JSON…' : 'Download JSON'}</button><button onclick="chooseBackup()">Restore from JSON…</button><button onclick="chooseFatebook()">Import from Fatebook…</button><button onclick="recordSetup()">Public record…</button><button onclick="planForAssistant()">Plan for an assistant…</button>`}
       <a class="workspaceLink" href="${demo ? './index.html' : '?demo'}">${demo ? 'My workspace' : 'Try demo'} ↗</a>
     </div>`)
 }

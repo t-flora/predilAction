@@ -154,8 +154,57 @@ async function run() {
     assert.equal(await cell('predictions.all.brier',visitor),'—')
     await visitor.close()
     await pub.close()
+    // A settled prediction can be resolved early. The odds count until then and the rest is certain.
+    const early = await browser.newPage({viewport:{width:1360,height:940}})
+    early.on('pageerror', err => errors.push(err.message))
+    early.setDefaultTimeout(3000)
+    await early.clock.setFixedTime(new Date('2026-12-18T18:00:00Z'))
+    await early.goto(base)
+    await early.evaluate(() => {
+      const at = Date.now(), end = instant('2026-12-22','12:00')
+      for (const name of ['Alpha','Bravo','Charlie']) qs.push({name,label:name,k:0,d:'2026-12-22',t:'12:00',end,p:60,tags:[],links:[],history:[{p:60,at}]})
+      page = 1; sel = 0; render()
+    })
+    await early.clock.setFixedTime(new Date('2026-12-19T18:00:00Z'))
+    await early.click('#detail button:has-text("Resolve…")')
+    assert.match(await early.innerText('#modal'),/Already decided[\s\S]*counts as certain/)
+    await early.click('#modal button:text-is("Yes")')
+    assert.match(await early.innerText('#detail'),/Resolved early[\s\S]*Forecast closed/)
+    assert.equal(await early.isDisabled('#oddsInput'),true)
+    // One day of four at 60%, then certain: .25 × .16.
+    assert.deepEqual(await early.evaluate(() => [weightedParts(qs[0]),Number(predictionBrier(past).toFixed(4)),recordData().predictions.all]),
+      [[[.6,.25],[1,.75,true]],.04,{n:1,brier:.04}])
+    await early.evaluate(() => { record(qs[0],99,Date.now()); navigate(2) })
+    assert.equal(await early.evaluate(() => qs[0].p),60)
+    // Calibration shows only the odds that were really held.
+    assert.equal(await early.locator('.bin').count(),1)
+    assert.match(await early.getAttribute('.bin','aria-label'),/^60% predicted/)
+    await early.click('.bin')
+    assert.match(await early.innerText('#binQuestions'),/60% for 25% of the time[\s\S]*0\.040/)
+    await early.click('#undoBar button:has-text("Undo")')
+    assert.deepEqual(await early.evaluate(() => [Object.keys(qs[0]).filter(k => ['result','resolvedAt','early'].includes(k)),past.length]),[[],0])
+    // No and Ambiguous work too, a late result is not early, and backups check the new field.
+    await early.evaluate(() => { resolveQ('No',0); resolveQ('Ambiguous',1) })
+    assert.deepEqual(await early.evaluate(() => [Number(predictionBrier(past).toFixed(4)),past.length]),[.09,1])
+    await early.clock.setFixedTime(new Date('2026-12-22T19:00:00Z'))
+    assert.deepEqual(await early.evaluate(() => {
+      resolveQ('Yes',2)
+      const text = JSON.stringify({version:1,projects,tasks,predictions:qs}), bad = JSON.parse(text)
+      readBackup(text)
+      bad.predictions[0].resolvedAt = bad.predictions[0].end
+      let refused = false
+      try { readBackup(JSON.stringify(bad)) } catch { refused = true }
+      return [weightedParts(qs[2]),qs[2].early ?? null,refused]
+    }),[[[.6,1]],null,true])
+    await early.reload()
+    assert.equal(await early.evaluate(() => Number(predictionBrier(past).toFixed(4))),.125)
+    if (process.env.CAPTURE) {
+      await early.goto(base+'?demo')
+      await early.evaluate(() => { page = 1; sel = 0; render(); resolvePreview() })
+      await early.screenshot({path:process.env.CAPTURE+'/early.png'})
+    }
     assert.deepEqual(errors,[])
-    console.log('Passed odds chart and public record checks')
+    console.log('Passed odds chart, public record and early result checks')
   } finally {
     await browser?.close()
     server.kill()

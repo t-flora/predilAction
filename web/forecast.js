@@ -55,8 +55,8 @@ const oddsPlot = {width:360, top:8, height:120}
 function oddsChart(q) {
   const first = q.history[0]
   if (q.history.every(h => h.p === first.p)) return ''
-  const open = Date.now() < q.end
-  const to = open ? Date.now() : q.end
+  const open = !q.result && Date.now() < q.end
+  const to = Math.min(Date.now(), closesAt(q))
   const span = Math.max(1, to - first.at)
   const {width, top, height} = oddsPlot
   const x = at => Math.min(width, (at-first.at) / span * width).toFixed(1)
@@ -125,7 +125,7 @@ const binOf = p => Math.min(9, Math.floor(p * 10))
 function binQuestions(bin) {
   if (openBin === null || !bin?.[2]) return ''
   const rows = [...bin[3]].sort((a,b) => b.end - a.end).map(x => {
-    const parts = x.parts.filter(([p]) => binOf(p) === openBin)
+    const parts = x.parts.filter(([p,,known]) => !known && binOf(p) === openBin)
     const weight = parts.reduce((n,[,w]) => n + w, 0)
     const held = weight ? parts.reduce((n,[p,w]) => n + p*w, 0) / weight : parts[0][0]
     const loss = x.parts.reduce((n,[p,w]) => n + w*(p-x.y)**2, 0)

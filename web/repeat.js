@@ -115,7 +115,7 @@ function removeNext(i) {
   const n = tasks[t.next]
   const same = !n.done && n.p == null && !n.estimate && n.d === t.nextDue && ['name','k','t','tags'].every(key => JSON.stringify(n[key]) === JSON.stringify(t[key]))
   // Its place in the list is not a change worth keeping it for.
-  const extras = x => JSON.stringify([x.pri, x.notes, x.steps])
+  const extras = x => JSON.stringify([x.pri, x.hours, x.notes, x.steps])
   if (!same || extras(carried(t)) !== extras(n)) return false
   tasks[t.next] = emptySlot(n)
   for (const q of qs) if (q.links.includes(t.next)) q.links = q.links.filter(x => x !== t.next)

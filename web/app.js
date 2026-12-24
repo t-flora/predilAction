@@ -23,6 +23,7 @@ const qs=[['Will the evaluation report be public?','Public report',0,65,4,[0,1,2
  const t=i?'23:59':'20:00'
  return {name,label,k,p,d:date(d),t,end:instant(date(d),t),links,tags:[tg],history:[{p,at:Date.now()-day}]}
 })
+tasks[2].hours=3;qs[0].hours=12;qs[2].hours=20
 tasks.forEach((t,i)=>t.tags=[['research'],['research'],['publishing'],['health']][i])
 for(const [name,k,days,t,j] of [['Check the public link',0,3,'17:00',0],['Follow up with the reviewer',0,7,'15:00',1],['Edit the second essay',1,12,'10:00',2],['Plan the weekend climb',2,5,'16:00',3]]){
  qs[j].links.push(tasks.push({name,k,d:date(days),t,tags:[...qs[j].tags]})-1)
@@ -71,9 +72,9 @@ function facets(){
 function viewSwitch(){
  return `<div class=segment><button class="${showTimeline?'':'on'}" onclick="showTimeline=false;render()">☰ List</button><button class="${showTimeline?'on':''}" onclick="showTimeline=true;render()">${icon('date')} Timeline</button></div>`
 }
-function order(a,b){return sortOrder===2?(b.history[0].at-a.history[0].at||qs.indexOf(b)-qs.indexOf(a)):sortOrder===1?b.end-a.end:a.end-b.end}
+function order(a,b){return sortOrder>2?workOrder(sortOrder===4)(a,b)||a.end-b.end:sortOrder===2?(b.history[0].at-a.history[0].at||qs.indexOf(b)-qs.indexOf(a)):sortOrder===1?b.end-a.end:a.end-b.end}
 function sortMenu(){
- return `<select class=sort aria-label="Sort predictions" onchange="sortOrder=this.selectedIndex;render()">${['Due soonest','Due latest','Newest first'].map((s,i)=>`<option ${sortOrder===i?'selected':''}>${s}</option>`).join('')}</select>`
+ return `<select class=sort aria-label="Sort predictions" onchange="sortOrder=this.selectedIndex;render()">${['Due soonest','Due latest','Newest first','Most work','Most work a day'].map((s,i)=>`<option ${sortOrder===i?'selected':''}>${s}</option>`).join('')}</select>`
 }
 const shortDate=d=>new Date(d+'T00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
 // A row belongs in these weeks when its forecast was running then, or is unresolved with unfinished work due then.
@@ -170,6 +171,7 @@ function editTask(i){
  <label>Tags<input id=taskTags autocomplete=off placeholder="research, waiting" value="${esc(t.tags.join(', '))}"></label>
  <div class=row><label class=grow>Date<input id=taskDate type=date required value="${t.d}"></label><label class=grow>Chicago time<input id=taskTime type=time required value="${t.t}"></label></div>
  <label>Priority<select id=taskPriority>${options(['P1','P2','P3','None'],['P1','P2','P3'][t.pri-1]??'None')}</select></label>
+ ${hoursField('taskHours',t.hours)}
  <label>Repeats<input id=taskRepeat autocomplete=off placeholder="Doesn’t repeat. Try weekly or every mon, thu" value="${t.repeat?describeRepeat(t.repeat):''}"></label>
  ${t.estimate?`<p class=muted>Follow-through still uses your original ${t.estimate.p}% for ${deadline(t.estimate)} CT.</p>`:''}<p id=taskError role=alert class=error></p>
  <div class=row><button type=button class="plain dangerText" onclick="$('modal').close();deleteTask(${i})">Delete task</button><span class=grow></span><button type=button class=plain onclick="$('modal').close()">Cancel</button><button class=primary>Save</button></div></form>`)
@@ -181,7 +183,7 @@ function editTask(i){
  const repeat=kept?t.repeat:rule?{...rule,from:d}:undefined
  const error=!name?'Add a title.':labels.some(x=>!/^[\p{L}\d_-]+$/u.test(x))?'Tags can use letters, numbers, dashes and underscores.':!isFinite(instant(d,time))?'Choose an unambiguous Chicago time.':every&&!repeat?'Try “daily”, “every mon, thu”, “every 2 weeks” or “monthly on the 15th”.':''
  $('taskError').textContent=error
- if(!error)changeTask(t,{name,k:projects.indexOf($('taskProject').value),tags:labels,d,t:time,repeat,pri:[1,2,3][$('taskPriority').selectedIndex]},'Saved')
+ if(!error)changeTask(t,{name,hours:readHours('taskHours',t.hours),k:projects.indexOf($('taskProject').value),tags:labels,d,t:time,repeat,pri:[1,2,3][$('taskPriority').selectedIndex]},'Saved')
  }
 }
 function deleteTask(i){
@@ -205,7 +207,7 @@ function deleteTask(i){
  refreshTasks()
 }
 function record(q,p,at,why=''){
- if(at<q.end&&Number.isInteger(p)&&p>=0&&p<=100&&p!==q.p){q.history.push({p,at,...(why.trim()&&{why:why.trim()})});q.p=p}
+ if(!q.result&&at<q.end&&Number.isInteger(p)&&p>=0&&p<=100&&p!==q.p){q.history.push({p,at,...(why.trim()&&{why:why.trim()})});q.p=p}
 }
 function openLinks(fromQ,i){
  const items=fromQ?tasks:qs,creating=i===-1,current=creating?draftLinks:fromQ?qs[i].links:qs.flatMap((q,j)=>q.links.includes(i)?[j]:[])
@@ -253,7 +255,7 @@ const options=(arr,v)=>arr.map(a=>'<option '+(a===v?'selected':'')+'>'+esc(a)+'<
 const tags=()=>[...new Set([...qs,...tasks,...past].flatMap(x=>x.tags))]
 const color=i=>colors[i%colors.length]
 const deadline=x=>pretty(x.d)+' · '+time(x.t)
-const meta=(x,taskId=null)=>`<div class="row meta">${x.pri?`<span class="chip pri${x.pri}">P${x.pri}</span>`:''}${taskId===null?'<span>':'<button class=timing title="Reschedule task" onclick="scheduleTask('+taskId+')">'}${icon('clock')} ${x.d===date(0)?'Today':x.d===date(1)?'Tomorrow · '+shortDate(x.d):pretty(x.d)} · ${time(x.t)}${taskId===null?'</span>':'</button>'}${taskId!==null&&repeats(x)?`<button class=timing title="Skip, change or stop" onclick="repeatMenu(${taskId})">${icon('repeat')} ${describeRepeat(x.repeat)}</button>`:''}<span># ${esc(projects[x.k])}</span>${x.tags.map(t=>'<span>'+icon('tag')+' '+esc(t)+'</span>').join('')}</div>`
+const meta=(x,taskId=null)=>`<div class="row meta">${x.pri?`<span class="chip pri${x.pri}">P${x.pri}</span>`:''}${taskId===null?'<span>':'<button class=timing title="Reschedule task" onclick="scheduleTask('+taskId+')">'}${icon('clock')} ${x.d===date(0)?'Today':x.d===date(1)?'Tomorrow · '+shortDate(x.d):pretty(x.d)} · ${time(x.t)}${taskId===null?'</span>':'</button>'}${taskId!==null&&repeats(x)?`<button class=timing title="Skip, change or stop" onclick="repeatMenu(${taskId})">${icon('repeat')} ${describeRepeat(x.repeat)}</button>`:''}${x.hours==null?'':taskId===null?'<span>'+hoursLabel(x)+'</span>':'<button class=timing title="Change expected hours" onclick="editHours(false,'+taskId+')">'+hoursLabel(x)+'</button>'}<span># ${esc(projects[x.k])}</span>${x.tags.map(t=>'<span>'+icon('tag')+' '+esc(t)+'</span>').join('')}</div>`
 function render(){
  closeProjectMenu()
  refreshScores()
@@ -300,7 +302,7 @@ function work(){
  const completedList=completed.length?`<section class="completed fold"><details ${showCompleted?'open':''} ontoggle="showCompleted=this.open"><summary><h2>Completed · ${completed.length}</h2></summary>${completed.map(t=>task(t,tasks.indexOf(t))).join('')}</details></section>`:''
  const predictionRow=x=>{
  const j=qs.indexOf(x)
- return `<div class="row item" onclick="pick(${j})"><i class=dot style="--accent:${color(j)}"></i><button class="title grow">${esc(x.name)}${meta(x)}${x.result?'<small>Resolved · '+esc(x.result)+'</small>':x.end<=Date.now()?'<small>Ready to resolve</small>':''}</button><button class="${x===q?'on':''}">${x.p}%</button></div>`
+ return `<div class="row item" onclick="pick(${j})"><i class=dot style="--accent:${color(j)}"></i><button class="title grow">${esc(x.name)}${meta(x)}${x.result?'<small>Resolved · '+esc(x.result)+(x.early?' · Early':'')+'</small>':x.end<=Date.now()?'<small>Ready to resolve</small>':''}</button><button class="${x===q?'on':''}">${x.p}%</button></div>`
  }
  const forecastList=`<section class=forecasts><div class=row style="margin-bottom:12px"><h2 class=grow>Predictions · ${open.length}</h2>${showTimeline?'':sortMenu()}</div>${open.map(predictionRow).join('')||`<small>${resolved.length||ready.length?'No open predictions.':'No matching predictions. Change your filters or add a prediction above.'}</small>`}</section>
  ${resolved.length?`<section class="forecasts resolved fold"><details ${showResolved?'open':''} ontoggle="showResolved=this.open"><summary><h2>Resolved · ${resolved.length}</h2></summary>${resolved.map(predictionRow).join('')}</details></section>`:''}`
@@ -308,11 +310,12 @@ function work(){
  return `${showTimeline?drawTimeline(list):''}<div class="split ${list.length?'':'single'}"><div>${page?'':readyList(ready)+group(due.some(t=>t.d<date(0))?'Today & overdue':'Due today',due,doneToday,doneToday?'All done for today.':'Nothing due today.',due.length+future.length>1?taskSortMenu():'')+(future.length?group('Upcoming',future,doneAhead,''):'')+completedList}${forecastList}</div>${list.length?detail(q):''}</div>`
 }
 function detail(q){
- const closed=Date.now()>=q.end
+ const closed=!!q.result||Date.now()>=q.end
  return `<aside id=detail style="--accent:${color(sel)}"><div class=row><div class="row grow kicker"><i class=dot></i>${esc(q.label)}</div><button class="mini plain" onclick="share()">Share preview</button></div>
  <h2 class=headline>${esc(q.name)}</h2>
- <p class=muted>${icon('lock')} ${deadline(q)} CT</p><div class="row meta"># ${esc(projects[q.k])} ${q.tags.map(t=>' · @'+esc(t)).join('')}</div>
+ <p class=muted>${icon('lock')} ${deadline(q)} CT</p>${q.early?'<p class=muted>Resolved early · '+stamp(q.resolvedAt)+'</p>':''}<div class="row meta"># ${esc(projects[q.k])} ${q.tags.map(t=>' · @'+esc(t)).join('')}</div>
  ${sourceLine(q)}${criteriaBlock(q)||(q.result?'':`<button class="link plain" onclick="addCriteria(${sel})">＋ Add resolution criteria</button>`)}
+ ${hoursLine(q,sel)}
  <hr><div class=kicker>Forecast</div>
  <form class=row style="margin:10px 0" onsubmit="event.preventDefault();updateP()">
  <input aria-label="Forecast percent" type=number min=0 max=100 required id=oddsInput value="${q.p}" oninput="if(this.validity.valid)$('slider').value=this.value" ${closed?'disabled':''}>%
@@ -500,7 +503,7 @@ function newProject(inDraft){
  $('asTag').onclick=()=>{const name=$('projectName').value.trim().replace(/\s+/g,'_');$('modal').close();if(page===2)navigate(0);if(inDraft)replaceLast('@'+name);else{$('quick').value+=' @'+name;preview();$('quick').focus()}}
 }
 const weekdays=['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
-const token=new RegExp(String.raw`(?<!\S)(?:([#@%][\p{L}\d_-]+)|([+-]?\d+(?:\.\d+)?%)|((?:(?:by|on)\s+)?(?:today|tonight|tomorrow|tom|tod|(?:next\s+)?(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)|\d{4}-\d\d-\d\d|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?))|((?:(?:by|at)\s+)?(?:\d{1,2}(?::\d{2})?\s*[ap]m|\d{1,2}:\d{2}|noon|midnight))|(${repeatPattern})|(p[1-4]))(?=$|[\s?!,;.])`,'giu')
+const token=new RegExp(String.raw`(?<!\S)(?:([#@%][\p{L}\d_-]+)|([+-]?\d+(?:\.\d+)?%)|((?:(?:by|on)\s+)?(?:today|tonight|tomorrow|tom|tod|(?:next\s+)?(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)|\d{4}-\d\d-\d\d|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:,?\s+\d{4})?))|((?:(?:by|at)\s+)?(?:\d{1,2}(?::\d{2})?\s*[ap]m|\d{1,2}:\d{2}|noon|midnight))|(${repeatPattern})|(p[1-4])|(~\d+(?:\.\d+)?\s?(?:h(?:(?:ou)?rs?)?|m(?:in(?:ute)?s?)?)))(?=$|[\s?!,;.])`,'giu')
 function parseDay(s){
  s=s.toLowerCase().replace(/^(by|on)\s+/,'')
  if(/^tom/.test(s))return date(1)
@@ -527,11 +530,11 @@ const validDay=d=>isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)
 // Ignored words stay in the title. Each is known by its text and which repeat of that text it is.
 let ignored=new Set()
 function parse(){
- const raw=$('quick').value,labels=[],found={when:[],clock:[],odds:[],proj:[],repeat:[],pri:[]},used=[],skipped=[],seen={}
+ const raw=$('quick').value,labels=[],found={when:[],clock:[],odds:[],proj:[],repeat:[],pri:[],work:[]},used=[],skipped=[],seen={}
  // Keep a multiword project together without changing the highlight offsets.
  const input=projects.filter(a=>a.includes(' ')).sort((a,b)=>b.length-a.length).reduce((text,a)=>text.replace(new RegExp('#'+a+'(?=$|[\\s?!,;.])','gi'),m=>m.replaceAll(' ','_')),raw)
  for(const m of input.matchAll(token)){
- const [full,tagToken,prob,dateToken,,repeatToken,priToken]=m,text=raw.slice(m.index,m.index+full.length),lower=text.toLowerCase()
+ const [full,tagToken,prob,dateToken,,repeatToken,priToken,workToken]=m,text=raw.slice(m.index,m.index+full.length),lower=text.toLowerCase()
  seen[lower]=(seen[lower]||0)+1
  const hit={at:m.index,length:full.length,text,key:lower+' '+seen[lower]}
  if(ignored.has(hit.key)){skipped.push(hit);continue}
@@ -540,6 +543,7 @@ function parse(){
  const candidate=(type,value,ok)=>found[type].push({...hit,value,ok,kind:type==='clock'||type==='repeat'?'when':type})
  if(prob){const n=Number(prob.slice(0,-1));candidate('odds',n,Number.isInteger(n)&&n>=0&&n<=100)}
  else if(dateToken){const d=parseDay(dateToken);candidate('when',d,validDay(d))}
+ else if(workToken){const h=parseHours(full);candidate('work',h,validHours(h))}
  else if(priToken)candidate('pri',Number(full[1]),true)
  else if(repeatToken){const r=parseRepeat(full,date(0));candidate('repeat',full,!!r)}
  else if(!tagToken){const t=parseClock(full);candidate('clock',t,t!=='')}
@@ -553,10 +557,10 @@ function parse(){
  if(choice)used.push(choice)
  return choice
  }
- const when=choose('when'),clock=choose('clock'),odds=choose('odds'),project=choose('proj'),repeat=choose('repeat'),pri=choose('pri')
+ const when=choose('when'),clock=choose('clock'),odds=choose('odds'),project=choose('proj'),repeat=choose('repeat'),pri=choose('pri'),work=choose('work')
  const t=clock?clock.value:'23:59',start=when?when.value:date(0)
  const series=repeat?.ok&&when?.ok!==false&&clock?.ok!==false?startRepeat(parseRepeat(repeat.value,start),start,t,!!when):null
- const error=repeat&&(!repeat.ok||!series&&when?.ok!==false&&clock?.ok!==false)?'Check how often this repeats.':when?.ok===false||clock?.ok===false?'Check the date and time.':odds?.ok===false?'Use a whole percentage between 0 and 100.':project?.ok===false?'Select an existing project or create it first.':''
+ const error=repeat&&(!repeat.ok||!series&&when?.ok!==false&&clock?.ok!==false)?'Check how often this repeats.':when?.ok===false||clock?.ok===false?'Check the date and time.':odds?.ok===false?'Use a whole percentage between 0 and 100.':work?.ok===false?'Use up to 1000 hours of work.':project?.ok===false?'Select an existing project or create it first.':''
  let name='',markup='',end=0
  for(const {at,length,kind} of used.sort((a,b)=>a.at-b.at)){
  name+=raw.slice(end,at)
@@ -565,7 +569,7 @@ function parse(){
  }
  name=(name+raw.slice(end)).replace(/\s+([?,.!])/g,'$1').replace(/\s+/g,' ').trim()
  if(selectedTags.length===1&&!omitTag)labels.push(...selectedTags)
- return {name,k:project?project.value:projects.indexOf($('dest').value),d:series?series.d:start,t,...(series&&{repeat:series.repeat}),...(pri&&pri.value<4&&{pri:pri.value}),p:odds?odds.value:null,tags:[...new Set(labels)],markup:markup+esc(raw.slice(end)),error,project,view:{when,clock,odds,repeat,project,pri,skipped,labels:used.filter(x=>x.tag)}}
+ return {name,k:project?project.value:projects.indexOf($('dest').value),d:series?series.d:start,t,...(series&&{repeat:series.repeat}),...(pri&&pri.value<4&&{pri:pri.value}),...(work&&{hours:work.value}),p:odds?odds.value:null,tags:[...new Set(labels)],markup:markup+esc(raw.slice(end)),error,project,view:{when,clock,odds,repeat,project,pri,work,skipped,labels:used.filter(x=>x.tag)}}
 }
 function composer(){
  omitTag=false
@@ -596,17 +600,18 @@ function preview(){
  $('mirror').innerHTML=x.markup;syncScroll()
  $('dest').hidden=!!x.project
  ignored=new Set(x.view.skipped.map(h=>h.key))
- const {when,clock,odds,repeat,project,pri,skipped,labels}=x.view
+ const {when,clock,odds,repeat,project,pri,work,skipped,labels}=x.view
  const drop=h=>h?`<button type=button class=ignore data-key="${esc(h.key)}" title="Keep “${esc(h.text)}” in the title" aria-label="Ignore “${esc(h.text)}”" onclick="ignoreWord(this.dataset.key)">×</button>`:''
  const chip=(kind,html,h)=>`<span class="chip ${kind}">${html}${drop(h)}</span>`
  const dayName=x.d===date(0)?'Today':x.d===date(1)?'Tomorrow · '+shortDate(x.d):pretty(x.d)
- const bad=[repeat,when,clock,odds,project].filter(h=>h&&!h.ok),timeBad=bad.some(h=>h.kind==='when')
+ const bad=[repeat,when,clock,odds,work,project].filter(h=>h&&!h.ok),timeBad=bad.some(h=>h.kind==='when')
  $('tokens').innerHTML=(project?.ok?chip('proj','# '+esc(projects[x.k]),project):'')+
  (timeBad?'':when||clock?chip('when',icon('date')+' '+dayName,when)+chip('when',icon('clock')+' '+time(x.t),clock):chip('when',icon('date')+' '+dayName+' · '+time(x.t)))+
  (x.repeat?chip('when',icon('repeat')+' '+describeRepeat(x.repeat),repeat):'')+
  x.tags.map(t=>`<span class="chip label">${icon('tag')}${esc(t)}<button type=button class=ignore data-tag="${esc(t)}" aria-label="Ignore tag ${esc(t)}" onclick="ignoreTag(this.dataset.tag)">×</button></span>`).join('')+
  (pri?chip('pri'+pri.value,'P'+pri.value,pri):'')+
  (odds?.ok?chip('odds',(mode?'Forecast ':'Task ')+x.p+'%',odds):'')+
+ (work?.ok?chip('work',hoursText(x.hours)+' of work',work):'')+
  bad.map(h=>chip('bad',esc(h.text)+' ?',h)).join('')+
  skipped.map(h=>`<button type=button class="mini plain" data-key="${esc(h.key)}" onclick="ignoreWord(this.dataset.key,false)">Detect “${esc(h.text)}”</button>`).join('')+
  draftLinks.map(i=>'<span class="chip proj">'+esc(mode?tasks[i].name:qs[i].label)+'</span>').join('')
@@ -647,7 +652,8 @@ function add(){
  popup('Confirm prediction',`<form id=review onkeydown="if(event.key==='Enter'&&event.target.id!=='commit'&&event.target.id!=='criteria')event.preventDefault()"><p class=headline>${esc(x.name)}</p>
  <div class=row><label class=grow>Deadline<input id=due type=date required min="${date(0)}" value="${x.d}"></label><label class=grow>Chicago time<input id=clock type=time required value="${x.t}"></label></div>
  <div class=row><label class=grow>Short link name<input id=short required maxlength=32 value="${esc(shortLabel(x.name))}"></label>
- <label style="width:110px">Forecast (%)<input id=initial type=number min=0 max=100 required value="${x.p??''}"></label></div>
+ <label style="width:110px">Forecast (%)<input id=initial type=number min=0 max=100 required value="${x.p??''}"></label>
+ ${hoursField('workHours',x.hours,true)}</div>
  <label>What counts as Yes? (optional)<textarea id=criteria rows=2 placeholder="A reader can open the report without signing in."></textarea></label>
  <p class=muted>${icon('lock')} Once confirmed, the deadline and criteria are permanent. You can update your odds until then.</p>
  <p id=summary></p><div class=row><button type=button class=plain onclick="$('modal').close()">Back</button><button type=submit id=commit class="primary grow">Confirm & lock</button></div></form>`)
@@ -663,7 +669,9 @@ function add(){
  e.preventDefault()
  const confirmed=check(),at=Date.now(),p=$('initial').valueAsNumber,label=$('short').value.trim(),criteria=$('criteria').value.trim()
  if(!(confirmed.end>at)||!label)return
- sel=qs.push({...x,...confirmed,p,label,history:[{p,at}],links:[...draftLinks],...(criteria&&{criteria})})-1
+ const hours=readHours('workHours',x.hours)
+ delete x.hours
+ sel=qs.push({...x,...confirmed,...(hours!=null&&{hours}),p,label,history:[{p,at}],links:[...draftLinks],...(criteria&&{criteria})})-1
  $('modal').close();finish(x)
  }
 }
@@ -671,21 +679,28 @@ function share(){
  const q=qs[sel]
  popup('Shared page preview',`<p class=headline>${esc(q.name)}</p><p>${deadline(q)} · Chicago time</p>${criteriaBlock(q)}<details><summary>Show forecast history</summary>${q.history.map(h=>h.p+'%').join(' → ')}</details><hr><small>View only. Tasks, project, tags, notes and reasons stay private. Preview only. No link has been published.</small>`)
 }
+// A prediction resolved early stops there. Imported results keep their scheduled close.
+const closesAt=q=>q.early?Math.min(q.resolvedAt,q.end):q.end
+// Each part is [odds, share of the whole window]. After an early result the rest of the window is certain, marked by a third value.
 function weightedParts(q){
- const start=q.history[0].at
- return q.history.filter(h=>h.at<q.end).map(({at,p},i)=>[p/100,(Math.min(q.history[i+1]?.at??q.end,q.end)-at)/(q.end-start)])
+ const start=q.history[0].at,stop=closesAt(q),total=q.end-start
+ const parts=q.history.filter(h=>h.at<stop).map(({at,p},i)=>[p/100,(Math.min(q.history[i+1]?.at??stop,stop)-at)/total])
+ return stop<q.end?[...parts,[Number(q.result==='Yes'),(q.end-stop)/total,true]]:parts
 }
 function resolvePreview(){
  const q=qs[sel]
  if(q.result)return popup('Resolved',`<p>${esc(q.name)} · ${q.result}</p>`)
- if(Date.now()<q.end)return popup('Resolution',`<p>${esc(q.name)}</p><p>Record the outcome after ${deadline(q)} CT.</p><small>The last forecast runs until the confirmed deadline.</small>`)
- popup('What happened?',`<p>${esc(q.name)}</p><p>By ${deadline(q)} CT</p>${criteriaBlock(q)}<div class=row>${['Yes','No','Ambiguous'].map(r=>`<button onclick="resolveQ('${r}')">${r}</button>`).join('')}</div>`)
+ const early=Date.now()<q.end
+ popup(early?'Already decided?':'What happened?',`<p>${esc(q.name)}</p><p>By ${deadline(q)} CT</p>${criteriaBlock(q)}
+ ${early?'<p class=muted>Resolve it now if the answer can’t change before the deadline. Your odds are scored up to this moment, and the time left counts as certain.</p>':''}
+ <div class=row>${['Yes','No','Ambiguous'].map(r=>`<button onclick="resolveQ('${r}')">${r}</button>`).join('')}</div>`)
 }
 function resolveQ(result,j=sel){
- const q=qs[j]
- if(q.result||Date.now()<q.end)return
- q.result=result;q.resolvedAt=Date.now()
- offerUndo('Resolved “'+q.label+'” as '+result,()=>{delete q.result;delete q.resolvedAt})
+ const q=qs[j],at=Date.now()
+ if(q.result)return
+ q.result=result;q.resolvedAt=at
+ if(at<q.end)q.early=true
+ offerUndo('Resolved “'+q.label+'” as '+result,()=>{delete q.result;delete q.resolvedAt;delete q.early})
  $('modal').close();render()
 }
 function stats(){
@@ -693,7 +708,7 @@ const today=new Date(date(0)),days=(today-recentStart())/day
 let all=past.filter(match),last=all.filter(x=>x.end>=-days),rows=recent?last:all
 let score=a=>predictionBrier(a)?.toFixed(3)??'—'
 let bins=Array.from({length:10},()=>[0,0,0,new Set()]),counts={}
-for(let x of rows){for(let [p,w] of x.parts){let b=bins[binOf(p)];b[0]+=w*p;b[1]+=w*x.y;b[2]+=w;b[3].add(x)}
+for(let x of rows){for(let [p,w,known] of x.parts){if(known)continue;let b=bins[binOf(p)];b[0]+=w*p;b[1]+=w*x.y;b[2]+=w;b[3].add(x)}
 }
 for(let x of all)if(!x.events)for(let d of [x.end-10,x.end-3,x.end])counts[d]=(counts[d]||0)+1
 for(let q of qs.filter(q=>match(q)&&!(hideImported&&q.source)))for(const ms of [...q.history.map(h=>h.at),...(q.resolvedAt?[q.resolvedAt]:[])]){

@@ -1,14 +1,15 @@
 // Priorities, manual order, steps and notes. None of these affect odds or scores.
-let taskSort = 0 // 0 time, 1 priority, 2 manual. Saved with the workspace.
+let taskSort = 0 // 0 time, 1 priority, 2 manual, 3 most work, 4 most work a day. Saved with the workspace.
 const expanded = new Set() // Task objects, so a deleted slot never opens another task.
 
 const byTime = (a,b) => (a.d+a.t).localeCompare(b.d+b.t)
 // Tasks without a place in the manual order follow the placed ones, by time.
-const taskOrder = (a,b) => taskSort === 1 ? (a.pri ?? 4) - (b.pri ?? 4) || byTime(a,b)
+const taskOrder = (a,b) => taskSort > 2 ? workOrder(taskSort === 4)(a,b) || byTime(a,b)
+  : taskSort === 1 ? (a.pri ?? 4) - (b.pri ?? 4) || byTime(a,b)
   : taskSort === 2 ? (a.rank ?? 1e9) - (b.rank ?? 1e9) || byTime(a,b) : byTime(a,b)
 
 function taskSortMenu() {
-  return `<select class=sort aria-label="Sort tasks" onchange="taskSort=this.selectedIndex;render()">${['By time','By priority','Manual'].map((s,i) => `<option ${taskSort === i ? 'selected' : ''}>${s}</option>`).join('')}</select>`
+  return `<select class=sort aria-label="Sort tasks" onchange="taskSort=this.selectedIndex;render()">${['By time','By priority','Manual','Most work','Most work a day'].map((s,i) => `<option ${taskSort === i ? 'selected' : ''}>${s}</option>`).join('')}</select>`
 }
 
 function grip(t, i) {
@@ -154,6 +155,6 @@ function flushNotes() {
 
 // What a repeating task hands to its next occurrence.
 function carried(t) {
-  return {...(t.pri && {pri:t.pri}), ...(t.rank != null && {rank:t.rank}), ...(t.notes && {notes:t.notes}),
+  return {...(t.pri && {pri:t.pri}), ...(t.rank != null && {rank:t.rank}), ...(t.hours != null && {hours:t.hours}), ...(t.notes && {notes:t.notes}),
     ...(t.steps && {steps:t.steps.map(s => ({name:s.name, done:false}))})}
 }

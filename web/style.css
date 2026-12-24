@@ -43,8 +43,8 @@ aside{align-self:start;background:#fff;border-top:4px solid var(--accent);overfl
 #quick{position:relative;outline:none;caret-color:var(--ink)}
 .mirror{position:absolute;inset:0;pointer-events:none;color:transparent}
 mark{color:transparent;border-radius:4px;padding:2px 0}
-.when{background:#d9f1db;color:#225f3f}.label{background:#e6e3fb;color:#554398}.proj{background:#e2ecfb;color:#305890}.odds{background:#fff0cf;color:#80510a}
-mark.when,mark.label,mark.proj,mark.odds{color:transparent}
+.when{background:#d9f1db;color:#225f3f}.label{background:#e6e3fb;color:#554398}.proj{background:#e2ecfb;color:#305890}.odds{background:#fff0cf;color:#80510a}.work{background:#dcf0f2;color:#1d5c66}
+mark.when,mark.label,mark.proj,mark.odds,mark.work{color:transparent}
 .toolbar{padding-top:11px;border-top:1px solid #edf0eb;margin-top:10px}
 .chip,.badge,.mini,.toolbar select{font-size:12px;line-height:18px;border-radius:6px;padding:4px 8px;display:inline-flex;gap:5px;font-weight:550}
 .chip,.badge{border:0}
@@ -341,3 +341,4 @@ dialog:has(#recordForm){width:min(560px,94vw)}
 #recordForm a{color:var(--green);font-weight:550}
 .guide{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
 .guide summary{cursor:pointer;font-weight:550}
+#planText{width:100%;font:12px/1.5 ui-monospace,Menlo,monospace;cursor:text}

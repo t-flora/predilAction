@@ -17,7 +17,7 @@ function readBackup(text) {
     const what = 'Task '+(i+1)
     need(t && text_(t.name) && (t.name || t.deleted) && index(t.k,names) && due(t) && labels(t.tags), what)
     need(optional(t.p,odds) && optional(t.done,x=>typeof x==='boolean') && optional(t.completedAt,Number.isFinite), what)
-    need(optional(t.pri,p=>[1,2,3].includes(p)) && optional(t.rank,Number.isFinite) && optional(t.notes,text_), what)
+    need(optional(t.pri,p=>[1,2,3].includes(p)) && optional(t.rank,Number.isFinite) && optional(t.notes,text_) && optional(t.hours,validHours), what)
     need(optional(t.steps,list=>Array.isArray(list) && list.every(s=>s && text_(s.name) && typeof s.done==='boolean')), 'The steps for task '+(i+1))
     need(optional(t.usual,odds) && optional(t.next,n=>index(n,work) && n!==i) && optional(t.nextDue,validDay), what)
     need(optional(t.repeat,r=>text_(r.from) && validDay(r.from) && Number.isInteger(r.n) && r.n>=1 && r.n<=99 && (r.unit==='day'
@@ -32,14 +32,15 @@ function readBackup(text) {
     need(Array.isArray(q.links) && q.links.every(n=>index(n,work) && !work[n].deleted), 'A task link in prediction '+(i+1))
     need(Array.isArray(q.history) && q.history.length && q.history.every((h,n)=>h && odds(h.p) && Number.isFinite(h.at) && h.at < q.end
       && (!n || h.at >= q.history[n-1].at) && optional(h.why,text_)), 'The history of prediction '+(i+1))
-    need(optional(q.result,r=>['Yes','No','Ambiguous'].includes(r)) && (!q.result || Number.isFinite(q.resolvedAt)), 'The result of prediction '+(i+1))
-    need(optional(q.criteria,text_) && optional(q.criteriaAt,Number.isFinite) && optional(q.notes,text_)
+    need(optional(q.result,r=>['Yes','No','Ambiguous'].includes(r)) && (!q.result || Number.isFinite(q.resolvedAt))
+      && optional(q.early,e=>e===true && !!q.result && q.resolvedAt < q.end && q.resolvedAt >= q.history.at(-1).at), 'The result of prediction '+(i+1))
+    need(optional(q.criteria,text_) && optional(q.criteriaAt,Number.isFinite) && optional(q.notes,text_) && optional(q.hours,validHours)
       && optional(q.source,s=>s.site==='fatebook' && text_(s.id) && optional(s.score,Number.isFinite)), what)
   })
   const shared = data.publicRecord
   need(optional(shared,r=>typeof r==='object' && optional(r.name,x=>text_(x) && x.length<=60) && (r.gist == null
     || /^[0-9a-f]+$/.test(r.gist) && /^[\w-]+$/.test(r.owner) && text_(r.sent) && Number.isFinite(r.at))), 'The public record')
-  return {version:1, projects:names, tasks:work, predictions, ...([1,2].includes(sort) && {taskSort:sort}), ...(shared && {publicRecord:shared})}
+  return {version:1, projects:names, tasks:work, predictions, ...([1,2,3,4].includes(sort) && {taskSort:sort}), ...(shared && {publicRecord:shared})}
 }
 
 function chooseBackup() {

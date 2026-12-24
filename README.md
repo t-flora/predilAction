@@ -30,7 +30,7 @@ Click the pencil on a task to change its title, project, tags or due time. The t
 
 Write what counts as Yes when you confirm a prediction. Criteria lock with the deadline. A prediction without criteria can gain them once, marked with the date. Notes stay editable. Add an optional reason whenever you change your odds, and read them under **History**. Once your odds have changed, History also charts them over time. Point at the line to see the odds you held at that moment.
 
-Predictions past their deadline wait under **Ready to resolve** on Today. Choose Yes, No or Ambiguous there, with ten seconds to undo. In **Accuracy**, select a calibration dot to see the questions, odds and reasons behind it.
+Predictions past their deadline wait under **Ready to resolve** on Today. Choose Yes, No or Ambiguous there, with ten seconds to undo. If the answer is settled sooner, open the prediction and select **Resolve…**. Your odds are scored up to that moment, and the time left until the deadline counts as certain. In **Accuracy**, select a calibration dot to see the questions, odds and reasons behind it.
 
 ## Restore a backup
 
@@ -47,6 +47,26 @@ Quick add reads dates, times, odds, projects and tags as you type. Select **×**
 Add `p1`, `p2` or `p3` to a task, or set its priority in Edit. Sort Today by time, by priority or manually. In Manual, drag the handle or focus it and press the up or down arrow. The list icon on a task opens a checklist and notes inside a task. Steps have no dates or odds, and finishing them all leaves the task open. Repeating tasks carry priority, notes and unchecked steps forward.
 
 Press Command-K (Ctrl-K outside macOS) to search tasks, predictions, projects, tags and actions. Press `?` for the other shortcuts. They work only while PredilAction is in front, and single keys are off while you type.
+
+## Plan by hours of work
+
+Give a task or prediction its expected hours when they make sense. Type `~3h` or `~45m` while adding it, or fill in the hours when you edit a task or confirm a prediction. The `~` is needed, so “Will I sleep 8 hours?” stays as written. Hours are optional and never affect odds or scores.
+
+PredilAction spreads the hours left over the days left, counting today and the due date. Sort by **Most work** or **Most work a day** to see that 20 hours due in five days needs more of today than one hour due tonight. A prediction’s hours include its linked tasks, and finishing a linked task takes its hours off. Lower the hours yourself as you make other progress.
+
+### Let an assistant plan your day
+
+Any assistant can use **My workspace → Plan for an assistant…**. Copy the plan, paste it in and ask how to spend today.
+
+Assistants on your Mac can fetch the plan themselves. This needs Node and a copy of this repository. To connect Claude Code, run this in the repository folder:
+
+```sh
+claude mcp add --scope user predilaction -- node "$PWD/scripts/plan.mjs" --mcp
+```
+
+Other apps that run local MCP servers can use the same `node …/scripts/plan.mjs --mcp` command with the full path. An agent with a terminal can run `node scripts/plan.mjs`. For a web workspace, add the path to a downloaded JSON file.
+
+Assistants can only read the plan. It holds the titles, projects, tags, due times, odds and hours of open items, and leaves out notes and criteria. Whatever an assistant reads goes to the company that runs it.
 
 ## Import from Fatebook
 
@@ -103,7 +123,7 @@ A secret gist is unlisted, but anyone with its address can read it and its past 
 
 - `index.html`, `manifest.webmanifest` and `web/` contain the shared interface and icons.
 - `macos/` contains the Apple silicon app, notification scheduler and migration utility.
-- `scripts/` handles local hosting and static builds. `tests/` covers browser workflows and reminder timing.
+- `scripts/` handles local hosting, static builds and the assistant plan. `tests/` covers browser workflows and reminder timing.
 - `demo/` renders the demo video from the real interface with fictional data. Run `npm ci`, then `npm run demo`, on a Mac with Google Chrome.
 - [Design notes](docs/DESIGN.md) cover the interaction model, scoring and planned features.
 
