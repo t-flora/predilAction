@@ -1,13 +1,32 @@
-// Renders docs/demo.mp4 with fictional data. Run `npm run demo` on a Mac with Google Chrome installed.
+// Renders docs/demo.mp4 and docs/demo.webp with fictional data. Run `npm run demo` on a Mac with Google Chrome and img2webp (`brew install webp`).
+// GitHub never plays a committed video in a README, but it does play an animated image, so the WebP is the one shown there.
 // The page is shot one frame at a time, so the video never depends on how fast this machine is.
 const { chromium } = require('playwright-core')
 const { spawn, execFileSync } = require('node:child_process')
 const { once } = require('node:events')
-const { copyFileSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs')
+const { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
-const { join } = require('node:path')
+const { basename, join } = require('node:path')
 
 const fps = 30, root = join(__dirname, '..')
+
+// Shrinks the frames to 1280 pixels wide and halves the frame rate, which keeps the README image small.
+function encodeWebp(frames, folder, output) {
+  const small = join(folder, 'small'), picked = []
+  let frame = 0, waiting = 0
+  for (const line of frames) {
+    const [count, path] = line.split(' ')
+    waiting += Number(count)
+    if (waiting < 2) continue
+    const ms = n => Math.round(n * 1000 / fps)
+    picked.push({path, ms:ms(frame + waiting) - ms(frame)})
+    frame += waiting
+    waiting = 0
+  }
+  mkdirSync(small)
+  execFileSync('sips', ['-Z', '1280', ...picked.map(f => f.path), '--out', small], {stdio:'ignore'})
+  execFileSync('img2webp', ['-loop', '0', '-kmin', '0', '-kmax', '0', '-sharp_yuv', ...picked.flatMap(f => ['-d', String(f.ms), '-lossy', '-q', '60', '-m', '6', join(small, basename(f.path))]), '-o', output], {stdio:'inherit'})
+}
 
 async function run() {
   const folder = mkdtempSync(join(tmpdir(), 'predil-demo-'))
@@ -107,6 +126,7 @@ async function run() {
     await show('cursor', true)
     await place()
     await caption('Your workspace starts empty')
+    const appStart = frames.length
     await hold(1)
 
     await caption('1. Add a task in plain words')
@@ -145,9 +165,6 @@ async function run() {
     await page.keyboard.press('Meta+A')
     await type('85', .2)
     await hold(.4)
-    await show('play', true)
-    await page.screenshot({path:join(root, 'docs/demo.jpg'), type:'jpeg', quality:85})
-    await show('play', false)
     await click('#reviewOdds .primary')
     await hold(.8)
 
@@ -165,6 +182,7 @@ async function run() {
     await app.locator('body').evaluate(() => clearUndo())
     await zoom(240, 75, 1.27)
     await hold(2)
+    const appEnd = frames.length
 
     await show('cursor', false)
     await card('PredilAction', 'github.com/t-flora/predilAction', 2.4)
@@ -172,6 +190,7 @@ async function run() {
     writeFileSync(join(folder, 'frames.txt'), frames.join('\n'))
     execFileSync('swift', [join(__dirname, 'encode.swift'), join(folder, 'frames.txt'), join(folder, 'demo.mp4'), String(fps)], {stdio:'inherit'})
     copyFileSync(join(folder, 'demo.mp4'), join(root, 'docs/demo.mp4'))
+    encodeWebp(frames.slice(appStart, appEnd), folder, join(root, 'docs/demo.webp'))
   } finally {
     await browser?.close()
     server.kill()

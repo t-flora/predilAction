@@ -310,7 +310,11 @@ async function run() {
     assert.deepEqual(await page.locator('#modal .item .grow').evaluateAll(els=>els.map(el=>el.firstChild.textContent)),['Check the public link'])
     await page.keyboard.press('Escape')
     await page.evaluate(()=>{offset=-28;render()})
-    assert.deepEqual((await lanes()).sort(),['Climbing','Public report'])
+    // Resolved predictions follow the open ones, faded and showing their result instead of odds.
+    assert.deepEqual(await lanes(),['Climbing','Public report'])
+    assert.match(await page.innerText('.laneGroup'),/Resolved · 1/i)
+    assert.deepEqual(await page.locator('.lane .laneName b').allInnerTexts(),['75%','Yes'])
+    assert.deepEqual(await page.locator('.lane .bar').evaluateAll(els=>els.map(el=>getComputedStyle(el).opacity)),['1','0.4'])
     await page.evaluate(()=>{offset=-70;render()})
     assert.deepEqual(await lanes(),[])
     assert.match(await page.innerText('.calendar'),/Nothing in these three weeks/)

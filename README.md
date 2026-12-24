@@ -2,7 +2,7 @@
 
 PredilAction is a local-first task manager and forecasting app for macOS and the web. The personal workspace starts empty. Open **Explore the demo** to try fictional examples in a separate session.
 
-[![Watch the 40-second demo](docs/demo.jpg)](docs/demo.mp4)
+[![Demo: add a task, link it to a prediction, finish it, update the odds and see your accuracy](docs/demo.webp)](docs/demo.mp4)
 
 ## Get started on a Mac
 
@@ -39,7 +39,7 @@ Open **My workspace → Restore from JSON…** and choose an export. The app che
 
 Type a rule while adding a task, such as `daily`, `every weekday`, `every mon, thu`, `every other friday`, `every 2 weeks` or `monthly on the 15th`. `weekly`, `biweekly`, `monthly`, `quarterly` and `yearly` use the task’s own weekday or date, which is today unless you type another. Months without that day use their last one. Checking off a task creates the next one. Missed dates are passed over. Select the rule on a task to skip once, change it or stop. Each occurrence needs its own odds. **Same odds** reuses the last ones.
 
-Quick add reads dates, times, odds, projects and tags as you type. Select **×** on a chip to keep that word in the title, or **Detect** to bring it back.
+Quick add reads dates, times, odds, projects and tags as you type. Dates can look like `friday`, `on the 24th`, `Dec 24th`, `24 December`, `12/24` (month first), `in 3 days`, `in two weeks`, `end of the month` or `the 5th of next month`. A day without a month means the next one, counting today. Weeks end on Sunday. Select **×** on a chip to keep that word in the title, or **Detect** to bring it back.
 
 ## Organize and find
 
@@ -123,7 +123,7 @@ A secret gist is unlisted, but anyone with its address can read it and its past 
 - `index.html`, `manifest.webmanifest` and `web/` contain the shared interface and icons.
 - `macos/` contains the Apple silicon app, notification scheduler and migration utility.
 - `scripts/` handles local hosting, static builds and the assistant plan. `tests/` covers browser workflows and reminder timing.
-- `demo/` renders the demo video from the real interface with fictional data. Run `npm ci`, then `npm run demo`, on a Mac with Google Chrome.
+- `demo/` renders the demo video from the real interface with fictional data. Run `brew install webp` and `npm ci`, then `npm run demo`, on a Mac with Google Chrome.
 - [Design notes](docs/DESIGN.md) cover the interaction model, scoring and planned features.
 
 ## Mac app
